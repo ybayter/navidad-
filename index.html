@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎄 24 Días Contigo - Calendario de Adviento</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* Estilos personalizados para estética Cozy Pixel Art */
+    :root {
+      --bg-mint: #d6ebd9;
+      --path-cream: #f5eedc;
+      --border-brown: #5c3a21;
+      --btn-pink: #f8dce4;
+      --btn-cream: #fdf7ee;
+      --accent-red: #d94343;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-mint);
+      font-family: 'Space Mono', monospace;
+      color: var(--border-brown);
+    }
+
+    /* Botones estilo cápsula retro con borde café grueso */
+    .pixel-pill {
+      background-color: var(--btn-cream);
+      border: 3px solid var(--border-brown);
+      border-radius: 16px;
+      box-shadow: 0 3px 0 var(--border-brown);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+
+    .pixel-pill:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--border-brown);
+    }
+
+    .pixel-pill-pink {
+      background-color: var(--btn-pink);
+      border: 3px solid var(--border-brown);
+      border-radius: 16px;
+      box-shadow: 0 3px 0 var(--border-brown);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .pixel-pill-pink:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--border-brown);
+    }
+
+    /* Cruceta D-Pad táctil */
+    .dpad-btn {
+      width: 54px;
+      height: 54px;
+      background-color: var(--btn-pink);
+      border: 3px solid var(--border-brown);
+      border-radius: 16px;
+      box-shadow: 0 4px 0 var(--border-brown);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .dpad-btn:active, .dpad-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--border-brown);
+      background-color: #f3c6d3;
+    }
+
+    .dpad-arrow {
+      width: 24px;
+      height: 24px;
+      background-color: #9bb8d3;
+      border: 2px solid #5c768d;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      font-size: 13px;
+    }
+
+    /* Canvas a pantalla completa con renderizado nítido */
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    /* Scrollbar personalizado para modales */
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #efe5d1;
+      border-radius: 10px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #8c6249;
+      border-radius: 10px;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float {
+      animation: floatSlow 2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas Principal del Mundo Pixel Art -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Barra Superior HUD -->
+  <div class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex flex-col items-center gap-2 pointer-events-none">
+    <!-- Título / Contador Principal -->
+    <div class="pixel-pill px-4 py-1.5 sm:px-6 sm:py-2 flex items-center justify-between gap-3 pointer-events-auto max-w-md w-full">
+      <div class="flex items-center gap-2 text-sm sm:text-base font-bold truncate">
+        <span>🎄</span>
+        <span id="headerTitleText">24 días para llegar a Navidad</span>
+      </div>
+      <span id="progressBadge" class="text-xs font-bold bg-[#f8dce4] border-2 border-[#5c3a21] px-2 py-0.5 rounded-full shrink-0">
+        0/24 ❤️
+      </span>
+    </div>
+
+    <!-- Botones de Acción Rápida -->
+    <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pointer-events-auto max-w-lg w-full">
+      <button onclick="openGridModal()" class="pixel-pill-pink px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+        <span>🔍</span>
+        <span>Ver todo</span>
+      </button>
+
+      <button id="musicBtn" onclick="toggleMusic()" class="pixel-pill-pink px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+        <span>🎵</span>
+        <span id="musicStatusText">Música: OFF</span>
+      </button>
+
+      <button onclick="openCustomizerModal()" class="pixel-pill-pink px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+        <span>🎨</span>
+        <span>Personajes</span>
+      </button>
+
+      <button onclick="openEditorModal()" class="pixel-pill px-2.5 py-1.5 text-xs sm:text-sm font-bold flex items-center gap-1.5">
+        <span>✏️</span>
+        <span>Editor</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Botón Flotante de Interacción Contextual (Abrir regalo / Hablar) -->
+  <div id="actionPromptContainer" class="fixed bottom-44 sm:bottom-10 left-1/2 -translate-x-1/2 z-20 hidden">
+    <button id="actionPromptBtn" onclick="triggerContextualAction()" class="pixel-pill-pink px-5 py-2.5 text-sm sm:text-base font-bold flex items-center gap-2 animate-float shadow-lg">
+      <span id="actionPromptText">Abrir regalo 🎁</span>
+    </button>
+  </div>
+
+  <!-- Controles Táctiles D-Pad (Esquina Inferior Izquierda como en la captura) -->
+  <div class="fixed bottom-5 left-5 z-20 flex flex-col items-center gap-1.5 sm:bottom-7 sm:left-7">
+    <button id="btnUp" class="dpad-btn" aria-label="Arriba">
+      <div class="dpad-arrow">▲</div>
+    </button>
+    <div class="flex items-center gap-1.5">
+      <button id="btnLeft" class="dpad-btn" aria-label="Izquierda">
+        <div class="dpad-arrow">◀</div>
+      </button>
+      <button id="btnDown" class="dpad-btn" aria-label="Abajo">
+        <div class="dpad-arrow">▼</div>
+      </button>
+      <button id="btnRight" class="dpad-btn" aria-label="Derecha">
+        <div class="dpad-arrow">▶</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Tip discreto para PC -->
+  <div class="hidden md:flex fixed bottom-5 right-5 z-10 pixel-pill px-3 py-1.5 text-xs opacity-85 items-center gap-2">
+    <span>⌨️ Usa WASD / Flechas para caminar • Espacio para abrir</span>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: SORPRESA DEL DÍA (REGALO ABIERTO)                -->
+  <!-- ========================================================= -->
+  <div id="giftModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="pixel-pill bg-[#fdf7ee] max-w-md w-full p-5 sm:p-6 relative flex flex-col items-center text-center">
+      <button onclick="closeModal('giftModal')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#f8dce4] border-2 border-[#5c3a21] font-bold flex items-center justify-center">✕</button>
+      
+      <div class="w-16 h-16 rounded-2xl bg-[#f8dce4] border-3 border-[#5c3a21] flex items-center justify-center text-3xl mb-3 shadow-xs" id="giftModalIcon">
+        🎁
+      </div>
+      
+      <span id="giftModalDayBadge" class="text-xs font-bold uppercase tracking-wider bg-[#d6ebd9] border-2 border-[#5c3a21] px-3 py-0.5 rounded-full mb-2">
+        Día 1 de 24
+      </span>
+      
+      <h2 id="giftModalTitle" class="text-lg sm:text-xl font-bold mb-3 text-[#5c3a21]" style="font-family: 'Fredoka', sans-serif;">
+        Título del Regalo
+      </h2>
+      
+      <div class="bg-white/90 border-2 border-[#5c3a21] rounded-2xl p-4 w-full mb-4 text-sm sm:text-base leading-relaxed">
+        <p id="giftModalMessage">Contenido romántico aquí...</p>
+      </div>
+
+      <div id="giftModalCouponBox" class="w-full bg-[#f8dce4] border-2 border-dashed border-[#5c3a21] rounded-xl p-3 mb-4 hidden">
+        <div class="text-[11px] font-bold uppercase opacity-75">🎟️ Cupón Especial</div>
+        <div id="giftModalCouponText" class="text-sm font-bold mt-0.5">Vale por...</div>
+      </div>
+
+      <button onclick="closeModal('giftModal')" class="pixel-pill-pink w-full py-2.5 font-bold text-sm sm:text-base">
+        Guardar en mi corazón ❤️
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: DIÁLOGO CON LA PAREJA ("Hablar ♡")               -->
+  <!-- ========================================================= -->
+  <div id="talkModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="pixel-pill bg-[#fdf7ee] max-w-sm w-full p-5 relative flex flex-col items-center text-center">
+      <button onclick="closeModal('talkModal')" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-[#f8dce4] border-2 border-[#5c3a21] font-bold flex items-center justify-center">✕</button>
+      
+      <canvas id="talkAvatarCanvas" width="80" height="80" class="mb-2 rounded-2xl bg-[#d6ebd9] border-2 border-[#5c3a21]"></canvas>
+      
+      <h3 id="talkPartnerName" class="font-bold text-base mb-2" style="font-family: 'Fredoka', sans-serif;">Tu Novia ♡</h3>
+      
+      <div class="bg-white border-2 border-[#5c3a21] rounded-2xl p-4 w-full mb-4 text-sm leading-relaxed">
+        <p id="talkMessageText">¡Hola amor! Camina por el caminito nevado y abre tus regalitos de cada día. Te amo muchísimo ❤️</p>
+      </div>
+
+      <div class="flex gap-2 w-full">
+        <button onclick="nextPartnerDialogue()" class="pixel-pill flex-1 py-2 text-xs sm:text-sm font-bold">
+          Decir algo más 💬
+        </button>
+        <button onclick="closeModal('talkModal')" class="pixel-pill-pink flex-1 py-2 text-xs sm:text-sm font-bold">
+          Dar besito 😘
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: VER TODOS LOS 24 DÍAS ("Ver todo")               -->
+  <!-- ========================================================= -->
+  <div id="gridModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="pixel-pill bg-[#fdf7ee] max-w-lg w-full p-5 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold flex items-center gap-2" style="font-family: 'Fredoka', sans-serif;">
+          <span>🎄</span> Todos los Días (1 - 24)
+        </h2>
+        <button onclick="closeModal('gridModal')" class="w-8 h-8 rounded-full bg-[#f8dce4] border-2 border-[#5c3a21] font-bold flex items-center justify-center">✕</button>
+      </div>
+      
+      <p class="text-xs mb-3 opacity-80">Toca cualquier día para viajar directo hasta ese regalo o abrirlo:</p>
+      
+      <div id="daysGridContainer" class="grid grid-cols-4 sm:grid-cols-6 gap-2 overflow-y-auto custom-scroll p-1">
+        <!-- Se llena dinámicamente con JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: PERSONALIZAR PERSONAJES ("🎨 Personajes")        -->
+  <!-- ========================================================= -->
+  <div id="customizerModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="pixel-pill bg-[#fdf7ee] max-w-lg w-full p-5 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-lg font-bold flex items-center gap-2" style="font-family: 'Fredoka', sans-serif;">
+          <span>🎨</span> Personalizar Muñequitos
+        </h2>
+        <button onclick="closeModal('customizerModal')" class="w-8 h-8 rounded-full bg-[#f8dce4] border-2 border-[#5c3a21] font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Pestañas Chico / Chica -->
+      <div class="flex gap-2 mb-4">
+        <button id="tabPlayerBtn" onclick="switchCustomizerTab('player')" class="pixel-pill-pink flex-1 py-2 text-xs sm:text-sm font-bold">
+          👦 Él (Jugador)
+        </button>
+        <button id="tabPartnerBtn" onclick="switchCustomizerTab('partner')" class="pixel-pill flex-1 py-2 text-xs sm:text-sm font-bold">
+          👧 Ella (Pareja)
+        </button>
+      </div>
+
+      <div class="overflow-y-auto custom-scroll pr-1 space-y-4">
+        <!-- Vista previa en vivo -->
+        <div class="flex flex-col items-center bg-[#d6ebd9] border-2 border-[#5c3a21] rounded-2xl p-3">
+          <canvas id="previewCharCanvas" width="96" height="96"></canvas>
+          <input id="charNameInput" type="text" maxlength="18" placeholder="Nombre..." 
+            onchange="updateCharName(this.value)"
+            class="mt-2 px-3 py-1 text-center text-xs sm:text-sm font-bold bg-white border-2 border-[#5c3a21] rounded-xl w-44 focus:outline-none" />
+        </div>
+
+        <!-- Selector Tono de Piel -->
+        <div>
+          <label class="block text-xs font-bold mb-1.5">✨ Tono de piel:</label>
+          <div id="skinOptions" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Selector Color de Cabello -->
+        <div>
+          <label class="block text-xs font-bold mb-1.5">💇 Color de cabello:</label>
+          <div id="hairOptions" class="grid grid-cols-5 gap-2"></div>
+        </div>
+
+        <!-- Selector Color de Ojos -->
+        <div>
+          <label class="block text-xs font-bold mb-1.5">👀 Color de ojos:</label>
+          <div id="eyeOptions" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Selector Color de Ropa -->
+        <div>
+          <label class="block text-xs font-bold mb-1.5">🧥 Color de ropita / gorro:</label>
+          <div id="outfitOptions" class="grid grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+
+      <button onclick="closeModal('customizerModal')" class="pixel-pill-pink w-full py-2.5 mt-4 font-bold text-sm">
+        ¡Listo, guardar apariencia! ✨
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 5: EDITOR DE REGALOS Y EXPORTAR A GITHUB            -->
+  <!-- ========================================================= -->
+  <div id="editorModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="pixel-pill bg-[#fdf7ee] max-w-lg w-full p-5 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-lg font-bold flex items-center gap-2" style="font-family: 'Fredoka', sans-serif;">
+          <span>✏️</span> Editor & GitHub
+        </h2>
+        <button onclick="closeModal('editorModal')" class="w-8 h-8 rounded-full bg-[#f8dce4] border-2 border-[#5c3a21] font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- Sub-navegación Editor vs Guía GitHub -->
+      <div class="flex gap-2 mb-3">
+        <button id="subTabGiftsBtn" onclick="switchEditorSubTab('gifts')" class="pixel-pill-pink flex-1 py-1.5 text-xs font-bold">
+          🎁 Editar Mensajes
+        </button>
+        <button id="subTabGithubBtn" onclick="switchEditorSubTab('github')" class="pixel-pill flex-1 py-1.5 text-xs font-bold">
+          🚀 Subir a GitHub
+        </button>
+      </div>
+
+      <!-- Panel A: Editar cada día -->
+      <div id="editorGiftsPanel" class="overflow-y-auto custom-scroll space-y-3 pr-1">
+        <div>
+          <label class="block text-xs font-bold mb-1">Título superior de la página:</label>
+          <input id="editMainTitleInput" type="text" class="w-full px-3 py-1.5 text-xs sm:text-sm bg-white border-2 border-[#5c3a21] rounded-xl font-bold" onchange="updateMainTitle(this.value)" />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <label class="text-xs font-bold shrink-0">Elegir día:</label>
+          <select id="editDaySelect" onchange="loadDayIntoEditor(this.value)" class="flex-1 px-3 py-1.5 text-xs sm:text-sm bg-white border-2 border-[#5c3a21] rounded-xl font-bold">
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Título del regalo:</label>
+          <input id="editGiftTitle" type="text" class="w-full px-3 py-1.5 text-xs sm:text-sm bg-white border-2 border-[#5c3a21] rounded-xl" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">Mensaje o cartita romántica:</label>
+          <textarea id="editGiftMessage" rows="3" class="w-full px-3 py-1.5 text-xs sm:text-sm bg-white border-2 border-[#5c3a21] rounded-xl"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold mb-1">🎟️ Cupón / Vale (opcional):</label>
+          <input id="editGiftCoupon" type="text" placeholder="Ej: Vale por una cena romántica" class="w-full px-3 py-1.5 text-xs sm:text-sm bg-white border-2 border-[#5c3a21] rounded-xl" />
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button onclick="saveCurrentDayEdit()" class="pixel-pill-pink flex-1 py-2 text-xs sm:text-sm font-bold">
+            💾 Guardar cambios del día
+          </button>
+          <button onclick="resetOpenedProgress()" class="pixel-pill px-3 py-2 text-xs font-bold" title="Volver a cerrar todos los regalos">
+            🔄 Cerrar regalos
+          </button>
+        </div>
+        <p id="editorFeedback" class="text-xs text-center font-bold text-green-700 hidden">¡Guardado correctamente! ✨</p>
+      </div>
+
+      <!-- Panel B: Instrucciones y Exportación para GitHub Pages -->
+      <div id="editorGithubPanel" class="overflow-y-auto custom-scroll space-y-3 pr-1 hidden text-xs sm:text-sm">
+        <div class="bg-white border-2 border-[#5c3a21] rounded-2xl p-3.5 space-y-2">
+          <h3 class="font-bold text-sm">Cómo tener tu link gratis en GitHub:</h3>
+          <ol class="list-decimal list-inside space-y-1.5 text-xs leading-relaxed">
+            <li>Personaliza tus muñequitos y mensajes aquí en la app.</li>
+            <li>Toca el botón rosa de abajo para descargar tu archivo <b>index.html</b> ya personalizado.</li>
+            <li>Crea una cuenta gratis en <b>github.com</b> y crea un repositorio público llamado <b>navidad</b> (o como quieras).</li>
+            <li>Sube el archivo <b>index.html</b> a ese repositorio.</li>
+            <li>Ve a <b>Settings → Pages</b>, elige la rama <b>main</b> y guarda. ¡En 1 minuto te dará tu link <i>tuusuario.github.io/navidad</i>!</li>
+          </ol>
+        </div>
+
+        <button onclick="downloadStandaloneHTML()" class="pixel-pill-pink w-full py-3 font-bold text-sm flex items-center justify-center gap-2">
+          <span>⬇️</span>
+          <span>Descargar index.html listo para GitHub</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / Notificación flotante -->
+  <div id="toastMsg" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 pixel-pill px-4 py-2 text-xs font-bold hidden shadow-md">
+    Mensaje
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LÓGICA DEL JUEGO, PIXEL ART, AUDIO Y EDITOR               -->
+  <!-- ========================================================= -->
+  <script id="appScript">
+    /* ============================================================
+       1. CONFIGURACIÓN INICIAL Y DATOS POR DEFECTO
+       (Se actualizan dinámicamente al exportar HTML)
+       ============================================================ */
+    const DEFAULT_CONFIG = {
+      mainTitle: "24 días para llegar a Navidad",
+      // Personajes por defecto: tez blanca/clara, ojos cafés y cabello castaño oscuro
+      player: {
+        name: "Yo",
+        skin: "#ffe0bd",
+        hair: "#3b2314",
+        eyes: "#4e2e16",
+        outfit: "#d94343", // Rojo navideño
+        gender: "boy"
+      },
+      partner: {
+        name: "Mi Novia ♡",
+        skin: "#ffe0bd",
+        hair: "#3b2314",
+        eyes: "#4e2e16",
+        outfit: "#f28fb0", // Rosa pastel tierno
+        gender: "girl"
+      },
+      partnerDialogues: [
+        "¡Hola amor! Preparé este caminito con 24 sorpresas para ti 🎄❤️",
+        "Cada regalito tiene algo especial que me recuerda a nosotros ✨",
+        "Eres mi persona favorita en todo el mundo mundial 🥰",
+        "¿Ya abriste el regalo de hoy? ¡Corre a verlo! 🎁",
+        "Gracias por hacer cada día más bonito a tu lado 💕"
+      ],
+      gifts: [
+        { day: 1, icon: "🎄", title: "Día 1: Comienza nuestra aventura", message: "Quería hacerte algo especial para contar juntos los días hasta Navidad. Cada cajita guarda un pedacito de lo mucho que te quiero.", coupon: "Vale por un abrazo de oso de 1 minuto" },
+        { day: 2, icon: "☕", title: "Día 2: Tardecita acogedora", message: "No hay mejor plan en el mundo que tomar algo calentito contigo mientras platicamos de todo y de nada.", coupon: "Vale por tu bebida favorita invitada por mí" },
+        { day: 3, icon: "🎶", title: "Día 3: Nuestra vibra", message: "Cada vez que escucho una canción bonita de amor, automáticamente pienso en tu sonrisa.", coupon: "Vale por elegir toda la música en nuestro próximo viaje" },
+        { day: 4, icon: "🍿", title: "Día 4: Noche de pelis", message: "Hoy toca maratón de películas navideñas o de tus favoritas, con cobijita y cero preocupaciones.", coupon: "Vale por una noche de cine en casa con palomitas" },
+        { day: 5, icon: "✨", title: "Día 5: Lo que más me gusta de ti", message: "Me encanta tu forma de ser, tus ojitos cafés y cómo logras alegrarme hasta el día más pesado con solo verte.", coupon: "Vale por 10 besitos seguidos donde tú quieras" },
+        { day: 6, icon: "🍫", title: "Día 6: Un antojito dulce", message: "Porque alguien tan dulce como tú merece un detallito rico hoy.", coupon: "Vale por tu postre o chocolate favorito" },
+        { day: 7, icon: "📸", title: "Día 7: Nuestros recuerdos", message: "Me fascina coleccionar momentos contigo. Tenemos que tomarnos muchas más fotos juntos esta Navidad.", coupon: "Vale por una sesión de fotos cute juntos" },
+        { day: 8, icon: "🧸", title: "Día 8: Siempre para ti", message: "Recuerda que pase lo que pase, siempre voy a ser tu equipo, tu apoyo y tu lugar seguro.", coupon: "Vale por un masajito relajante de espalda" },
+        { day: 9, icon: "🍕", title: "Día 9: Cero cocinar hoy", message: "Hoy nos consentimos pidiendo algo delicioso sin tener que lavar platos.", coupon: "Vale por pedir nuestra comida favorita a domicilio" },
+        { day: 10, icon: "🌟", title: "Día 10: Mitad del camino", message: "¡Ya llevamos 10 días! Gracias por cada risa, cada mensaje y cada momento compartido.", coupon: "Vale por cumplir un capricho tuyo hoy" },
+        { day: 11, icon: "💌", title: "Día 11: Cartita rápida", message: "Si tuviera que volver a elegir a alguien en esta vida, te elegiría a ti mil veces sin dudarlo.", coupon: "Vale por una carta escrita a mano" },
+        { day: 12, icon: "🌙", title: "Día 12: Bajo las estrellas", message: "Ver las luces de Navidad contigo se siente como estar dentro de una película bonita.", coupon: "Vale por salir a ver luces navideñas y caminar juntos" },
+        { day: 13, icon: "🎮", title: "Día 13: Tiempo de jugar", message: "Hasta en versión pixel art nos vemos súper lindos juntos, ¿a que sí?", coupon: "Vale por jugar juntos lo que tú elijas" },
+        { day: 14, icon: "🥞", title: "Día 14: Desayuno especial", message: "Empezar la mañana contigo es mi parte favorita del día.", coupon: "Vale por un desayuno rico juntos" },
+        { day: 15, icon: "🧣", title: "Día 15: Clima de abrazos", message: "Con este fresquito navideño lo único que provoca es estar abrazaditos todo el día.", coupon: "Vale por una tarde entera de cucharita" },
+        { day: 16, icon: "🎨", title: "Día 16: Creando juntos", message: "Me encanta que podamos compartir cosas tan únicas y divertidas como este mini jueguito.", coupon: "Vale por hacer una manualidad o pintar juntos" },
+        { day: 17, icon: "🍦", title: "Día 17: Cita espontánea", message: "No importa a dónde vayamos, si voy de tu mano siempre es el mejor lugar.", coupon: "Vale por una cita sorpresa planeada por mí" },
+        { day: 18, icon: "💫", title: "Día 18: Admiración", message: "Admiro muchísimo todo lo que haces y lo increíble persona que eres cada día.", coupon: "Vale por un día donde yo me encargo de todo" },
+        { day: 19, icon: "🍪", title: "Día 19: Galletitas navideñas", message: "Ya casi llega Nochebuena y mi mejor regalo ya lo tengo desde que estoy contigo.", coupon: "Vale por preparar o comer galletas juntos" },
+        { day: 20, icon: "🔥", title: "Día 20: Recta final", message: "¡Solo faltan 4 días! Qué emoción celebrar estas fechas tan bonitas a tu lado.", coupon: "Vale por un deseo especial (¡pide lo que quieras!)" },
+        { day: 21, icon: "🌹", title: "Día 21: Detalle con amor", message: "Porque nunca hace falta una fecha especial para recordarte lo mucho que me importas.", coupon: "Vale por unas florecitas o detallito sorpresa" },
+        { day: 22, icon: "🥂", title: "Día 22: Por nosotros", message: "Brindo por todo lo que hemos vivido este año y por todo lo hermoso que nos espera.", coupon: "Vale por una cena romántica juntos" },
+        { day: 23, icon: "🎅", title: "Día 23: Víspera mágica", message: "Mañana es Navidad y no puedo pedir nada más que seguir compartiendo mi vida contigo.", coupon: "Vale por dormir abrazaditos toda la noche" },
+        { day: 24, icon: "❤️", title: "Día 24: ¡Feliz Navidad, mi amor!", message: "Llegaste al final del calendario, pero nuestra historia apenas empieza. Gracias por ser la mejor compañía del mundo. ¡Te amo con todo mi corazón!", coupon: "Vale por un año entero lleno de amor, citas y aventuras juntos" }
+      ]
+    };
+
+    // Paletas disponibles para el personalizador de personajes
+    const SKIN_PALETTE = [
+      { label: "Claro", color: "#ffe0bd" },
+      { label: "Rosado", color: "#f9cbb2" },
+      { label: "Trigueño", color: "#d89b6c" },
+      { label: "Moreno", color: "#8d5524" }
+    ];
+
+    const HAIR_PALETTE = [
+      { label: "Castaño Osc.", color: "#3b2314" },
+      { label: "Negro", color: "#1c1917" },
+      { label: "Castaño", color: "#6f4528" },
+      { label: "Rubio", color: "#e6b84c" },
+      { label: "Pelirrojo", color: "#a83c24" }
+    ];
+
+    const EYE_PALETTE = [
+      { label: "Café", color: "#4e2e16" },
+      { label: "Negro", color: "#18181b" },
+      { label: "Verde", color: "#2f7a49" },
+      { label: "Azul", color: "#2c699a" }
+    ];
+
+    const OUTFIT_PALETTE = [
+      { label: "Rojo Navidad", color: "#d94343" },
+      { label: "Rosa Pastel", color: "#f28fb0" },
+      { label: "Verde Pino", color: "#3c8d59" },
+      { label: "Azul Cielo", color: "#5b9bd5" }
+    ];
+
+    /* ============================================================
+       2. ESTADO GLOBAL DEL JUEGO
+       ============================================================ */
+    let appState = loadAppState();
+    let activeCustomizerTarget = "player"; // 'player' o 'partner'
+    let currentDialogueIndex = 0;
+
+    function loadAppState() {
+      try {
+        const saved = localStorage.getItem("pixel_advent_state_v1");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            mainTitle: parsed.mainTitle || DEFAULT_CONFIG.mainTitle,
+            player: { ...DEFAULT_CONFIG.player, ...(parsed.player || {}) },
+            partner: { ...DEFAULT_CONFIG.partner, ...(parsed.partner || {}) },
+            gifts: parsed.gifts && parsed.gifts.length === 24 ? parsed.gifts : JSON.parse(JSON.stringify(DEFAULT_CONFIG.gifts)),
+            openedDays: Array.isArray(parsed.openedDays) ? parsed.openedDays : [],
+            partnerDialogues: DEFAULT_CONFIG.partnerDialogues
+          };
+        }
+      } catch (e) {
+        console.warn("No se pudo cargar localStorage:", e);
+      }
+      return {
+        mainTitle: DEFAULT_CONFIG.mainTitle,
+        player: { ...DEFAULT_CONFIG.player },
+        partner: { ...DEFAULT_CONFIG.partner },
+        gifts: JSON.parse(JSON.stringify(DEFAULT_CONFIG.gifts)),
+        openedDays: [],
+        partnerDialogues: DEFAULT_CONFIG.partnerDialogues
+      };
+    }
+
+    function saveAppState() {
+      try {
+        localStorage.setItem("pixel_advent_state_v1", JSON.stringify(appState));
+      } catch (e) {
+        console.warn("Error guardando estado:", e);
+      }
+      updateHUD();
+    }
+
+    function updateHUD() {
+      document.getElementById("headerTitleText").textContent = appState.mainTitle;
+      document.getElementById("progressBadge").textContent = `${appState.openedDays.length}/24 ❤️`;
+    }
+
+    /* ============================================================
+       3. DISEÑO DEL MAPA Y POSICIONES DE LOS 24 REGALOS
+       ============================================================ */
+    const WORLD_WIDTH = 1600;
+    const WORLD_HEIGHT = 1750;
+
+    // Puntos de control del camino crema serpenteante (estilo serpiente como en la captura)
+    const PATH_NODES = [
+      { x: 260, y: 260 },
+      { x: 1340, y: 260 },
+      { x: 1340, y: 560 },
+      { x: 260, y: 560 },
+      { x: 260, y: 860 },
+      { x: 1340, y: 860 },
+      { x: 1340, y: 1160 },
+      { x: 260, y: 1160 },
+      { x: 260, y: 1460 },
+      { x: 1340, y: 1460 }
+    ];
+
+    // Coordenadas de los 24 regalos distribuidos armoniosamente junto al camino
+    const GIFT_LOCATIONS = [
+      // Fila 1 (Días 1 a 5)
+      { day: 1, x: 340, y: 200 },
+      { day: 2, x: 590, y: 200 },
+      { day: 3, x: 840, y: 200 },
+      { day: 4, x: 1090, y: 200 },
+      { day: 5, x: 1340, y: 200 },
+      // Fila 2 (Días 6 a 10)
+      { day: 6, x: 1200, y: 500 },
+      { day: 7, x: 930, y: 500 },
+      { day: 8, x: 660, y: 500 },
+      { day: 9, x: 390, y: 500 },
+      { day: 10, x: 260, y: 690 },
+      // Fila 3 (Días 11 a 15)
+      { day: 11, x: 430, y: 800 },
+      { day: 12, x: 700, y: 800 },
+      { day: 13, x: 970, y: 800 },
+      { day: 14, x: 1240, y: 800 },
+      { day: 15, x: 1340, y: 1000 },
+      // Fila 4 (Días 16 a 20)
+      { day: 16, x: 1150, y: 1100 },
+      { day: 17, x: 880, y: 1100 },
+      { day: 18, x: 610, y: 1100 },
+      { day: 19, x: 340, y: 1100 },
+      { day: 20, x: 260, y: 1300 },
+      // Fila 5 (Días 21 a 24)
+      { day: 21, x: 460, y: 1400 },
+      { day: 22, x: 760, y: 1400 },
+      { day: 23, x: 1060, y: 1400 },
+      { day: 24, x: 1320, y: 1400 }
+    ];
+
+    // Árboles decorativos pixel art en el fondo nevado
+    const TREES = [
+      { x: 120, y: 180, scale: 1.1 },
+      { x: 1480, y: 380, scale: 1.2 },
+      { x: 120, y: 460, scale: 0.95 },
+      { x: 800, y: 380, scale: 1.0 },
+      { x: 520, y: 680, scale: 1.15 },
+      { x: 1100, y: 680, scale: 1.0 },
+      { x: 1480, y: 890, scale: 1.1 },
+      { x: 480, y: 980, scale: 0.95 },
+      { x: 1020, y: 980, scale: 1.15 },
+      { x: 120, y: 1120, scale: 1.05 },
+      { x: 620, y: 1280, scale: 1.0 },
+      { x: 1180, y: 1280, scale: 1.1 },
+      { x: 180, y: 1580, scale: 1.2 },
+      { x: 920, y: 1590, scale: 1.1 },
+      { x: 1480, y: 1560, scale: 1.15 }
+    ];
+
+    // Lucecitas / adornitos circulares pastel en el suelo
+    const FLOOR_DOTS = [
+      { x: 200, y: 360, c: "#f7c6d0" }, { x: 460, y: 390, c: "#fae1a8" },
+      { x: 1180, y: 370, c: "#f7c6d0" }, { x: 350, y: 690, c: "#fae1a8" },
+      { x: 820, y: 670, c: "#f7c6d0" }, { x: 1380, y: 690, c: "#fae1a8" },
+      { x: 220, y: 970, c: "#f7c6d0" }, { x: 760, y: 990, c: "#fae1a8" },
+      { x: 1280, y: 960, c: "#f7c6d0" }, { x: 420, y: 1270, c: "#fae1a8" },
+      { x: 890, y: 1290, c: "#f7c6d0" }, { x: 1410, y: 1280, c: "#fae1a8" }
+    ];
+
+    // Posición del Jugador y de la Pareja en el mapa
+    const playerPos = {
+      x: 780,
+      y: 560,
+      speed: 250,
+      dir: "down",
+      walkFrame: 0,
+      targetX: null,
+      targetY: null
+    };
+
+    const partnerPos = {
+      x: 1060,
+      y: 560
+    };
+
+    // Copos de nieve animados
+    const snowflakes = Array.from({ length: 75 }, () => ({
+      x: Math.random() * WORLD_WIDTH,
+      y: Math.random() * WORLD_HEIGHT,
+      size: Math.random() > 0.4 ? 10 : 6,
+      speedY: 22 + Math.random() * 28,
+      drift: (Math.random() - 0.5) * 18,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    // Partículas de corazones / confeti al abrir regalos
+    let celebrationParticles = [];
+
+    /* ============================================================
+       4. MOTOR GRÁFICO CANVAS Y RENDERIZADO PIXEL ART
+       ============================================================ */
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // Dibuja un muñequito Pixel Art detallado (con piel, ojos, cabello y ropa personalizables)
+    function drawPixelCharacter(targetCtx, cx, cy, scale, charData, walkPhase = 0, isPartner = false) {
+      const p = scale; // tamaño de cada "píxel"
+      targetCtx.save();
+      targetCtx.translate(Math.round(cx), Math.round(cy));
+
+      const bob = Math.sin(walkPhase * 10) * (walkPhase > 0 ? 2 : 0);
+      targetCtx.translate(0, bob);
+
+      const outline = "#2d1b12";
+      const skin = charData.skin;
+      const hair = charData.hair;
+      const eyes = charData.eyes;
+      const outfit = charData.outfit;
+
+      // Helper para dibujar rectángulos en rejilla pixel art centrada en X (-6 a +5)
+      const px = (gx, gy, gw, gh, color) => {
+        targetCtx.fillStyle = color;
+        targetCtx.fillRect(gx * p, gy * p, gw * p, gh * p);
+      };
+
+      // Sombra suave en el suelo
+      targetCtx.fillStyle = "rgba(45, 27, 18, 0.22)";
+      targetCtx.beginPath();
+      targetCtx.ellipse(0, 8 * p, 6 * p, 2.2 * p, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // 1. GORRO NAVIDEÑO / INVIERNO
+      if (isPartner) {
+        // Gorrito tejido pastel con pompón
+        px(-4, -13, 8, 1, outline);
+        px(-5, -12, 10, 3, outfit);
+        px(-5, -12, 1, 3, outline);
+        px(4, -12, 1, 3, outline);
+        // Pompón arriba
+        px(-2, -15, 4, 2, "#ffffff");
+        // Borde blanco del gorro
+        px(-5, -9, 10, 2, "#ffffff");
+        px(-6, -9, 1, 2, outline);
+        px(5, -9, 1, 2, outline);
+      } else {
+        // Gorro de Santa / invierno con caída lateral
+        px(-3, -14, 6, 1, outline);
+        px(-4, -13, 8, 2, outfit);
+        px(-5, -11, 10, 2, outfit);
+        px(4, -11, 2, 3, outfit); // punta caída
+        px(4, -8, 2, 2, "#ffffff"); // pompón lateral
+        // Franja blanca del gorro
+        px(-5, -9, 9, 2, "#ffffff");
+        px(-6, -9, 1, 2, outline);
+      }
+
+      // 2. CABELLO Y CABEZA
+      // Contorno cabeza
+      px(-5, -7, 10, 7, outline);
+      // Cara (piel)
+      px(-4, -6, 8, 5, skin);
+
+      // Flequillo / Cabello superior
+      px(-4, -7, 8, 2, hair);
+      if (isPartner) {
+        // Cabello largo a los lados para la chica
+        px(-5, -6, 2, 8, hair);
+        px(3, -6, 2, 8, hair);
+        px(-6, -5, 1, 7, outline);
+        px(5, -5, 1, 7, outline);
+      } else {
+        // Patillas cortas para el chico
+        px(-4, -5, 1, 2, hair);
+        px(3, -5, 1, 2, hair);
+      }
+
+      // 3. OJOS Y MEJILLAS
+      px(-3, -4, 2, 2, eyes);
+      px(1, -4, 2, 2, eyes);
+      // Brillo blanco en los ojos
+      px(-3, -4, 1, 1, "#ffffff");
+      px(1, -4, 1, 1, "#ffffff");
+      // Rubor tierno en mejillas
+      px(-4, -2, 1, 1, "#f497a9");
+      px(3, -2, 1, 1, "#f497a9");
+
+      // 4. CUERPO / SUÉTER INVERNAL
+      px(-5, 0, 10, 6, outline);
+      px(-4, 0, 8, 5, outfit);
+      // Detalle blanco en el centro del suéter
+      px(-1, 1, 2, 4, "#ffffff");
+      // Bracitos
+      px(-6, 1, 1, 4, outline);
+      px(5, 1, 1, 4, outline);
+      px(-5, 1, 1, 3, outfit);
+      px(4, 1, 1, 3, outfit);
+      // Manitas
+      px(-5, 4, 1, 1, skin);
+      px(4, 4, 1, 1, skin);
+
+      // 5. PIERNAS / BOTITAS (con animación al caminar)
+      const leftStep = walkPhase > 0 ? Math.round(Math.sin(walkPhase * 10)) : 0;
+      const rightStep = -leftStep;
+      px(-4, 6 + leftStep, 3, 2, outline);
+      px(1, 6 + rightStep, 3, 2, outline);
+
+      targetCtx.restore();
+    }
+
+    // Dibuja un árbol de pino pixel art
+    function drawPixelTree(x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      // Tronco
+      ctx.fillStyle = "#6e4730";
+      ctx.fillRect(-10, 20, 20, 22);
+      ctx.strokeStyle = "#4a2e1d";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-10, 20, 20, 22);
+
+      // Capas del pino
+      const layers = [
+        { y: -45, w: 36, h: 32 },
+        { y: -25, w: 54, h: 34 },
+        { y: -2, w: 72, h: 36 }
+      ];
+
+      layers.forEach(l => {
+        ctx.fillStyle = "#4d7c5b";
+        ctx.beginPath();
+        ctx.moveTo(0, l.y);
+        ctx.lineTo(-l.w / 2, l.y + l.h);
+        ctx.lineTo(l.w / 2, l.y + l.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#355840";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
+    // Dibuja una cajita de regalo con su etiqueta numerada abajo
+    function drawGiftBox(giftLoc, isOpened, isNear) {
+      const { day, x, y } = giftLoc;
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (isNear) {
+        // Resplandor suave cuando estás cerca
+        ctx.fillStyle = "rgba(255, 243, 176, 0.55)";
+        ctx.beginPath();
+        ctx.arc(0, -10, 38, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Sombra de la caja
+      ctx.fillStyle = "rgba(92, 58, 33, 0.2)";
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 22, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (!isOpened) {
+        // Caja cerrada (dorada/naranja con listón rojo como en la imagen)
+        ctx.fillStyle = "#e09f24";
+        ctx.strokeStyle = "#5c3a21";
+        ctx.lineWidth = 3;
+        ctx.fillRect(-18, -22, 36, 32);
+        ctx.strokeRect(-18, -22, 36, 32);
+
+        // Sombra lateral 3D
+        ctx.fillStyle = "#c48314";
+        ctx.fillRect(4, -22, 14, 32);
+
+        // Tapa
+        ctx.fillStyle = "#f2b638";
+        ctx.fillRect(-20, -26, 40, 8);
+        ctx.strokeRect(-20, -26, 40, 8);
+
+        // Listón rojo vertical y horizontal
+        ctx.fillStyle = "#d94343";
+        ctx.fillRect(-4, -26, 8, 36);
+        // Moñito arriba
+        ctx.fillRect(-10, -32, 8, 6);
+        ctx.fillRect(2, -32, 8, 6);
+      } else {
+        // Caja abierta con corazoncito flotando
+        ctx.fillStyle = "#d4a359";
+        ctx.strokeStyle = "#5c3a21";
+        ctx.lineWidth = 3;
+        ctx.fillRect(-18, -14, 36, 24);
+        ctx.strokeRect(-18, -14, 36, 24);
+
+        // Corazón arriba indicando que ya se abrió
+        ctx.font = "20px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("❤️", 0, -22);
+      }
+
+      // Etiqueta blanca redondeada con el número del día
+      ctx.fillStyle = isOpened ? "#f8dce4" : "#fdf7ee";
+      ctx.strokeStyle = "#5c3a21";
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, -22, 18, 44, 20, 8, true, true);
+
+      ctx.fillStyle = "#5c3a21";
+      ctx.font = "bold 12px 'Space Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(day.toString(), 0, 28.5);
+
+      ctx.restore();
+    }
+
+    // Dibuja el camino crema con bordes cafés suaves
+    function drawWindingPath() {
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Borde exterior café
+      ctx.strokeStyle = "#8c6d53";
+      ctx.lineWidth = 96;
+      ctx.beginPath();
+      ctx.moveTo(PATH_NODES[0].x, PATH_NODES[0].y);
+      for (let i = 1; i < PATH_NODES.length; i++) {
+        ctx.lineTo(PATH_NODES[i].x, PATH_NODES[i].y);
+      }
+      ctx.stroke();
+
+      // Interior crema cálido
+      ctx.strokeStyle = "#f5eedc";
+      ctx.lineWidth = 88;
+      ctx.beginPath();
+      ctx.moveTo(PATH_NODES[0].x, PATH_NODES[0].y);
+      for (let i = 1; i < PATH_NODES.length; i++) {
+        ctx.lineTo(PATH_NODES[i].x, PATH_NODES[i].y);
+      }
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Dibuja un copo de nieve pixel art
+    function drawPixelSnowflake(x, y, size) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      const s = size / 3;
+      ctx.fillRect(x - s / 2, y - size / 2, s, size);
+      ctx.fillRect(x - size / 2, y - s / 2, size, s);
+      ctx.fillStyle = "rgba(173, 216, 230, 0.75)";
+      ctx.fillRect(x - s, y - s, s * 0.7, s * 0.7);
+      ctx.fillRect(x + s * 0.3, y + s * 0.3, s * 0.7, s * 0.7);
+    }
+
+    // Helper rectángulo con bordes redondeados
+    function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+      if (fill) ctx.fill();
+      if (stroke) ctx.stroke();
+    }
+
+    /* ============================================================
+       5. CONTROLES DE MOVIMIENTO (TECLADO, D-PAD Y TOQUE EN MAPA)
+       ============================================================ */
+    const keys = { up: false, down: false, left: false, right: false };
+
+    window.addEventListener("keydown", (e) => {
+      if (["ArrowUp", "w", "W"].includes(e.key)) keys.up = true;
+      if (["ArrowDown", "s", "S"].includes(e.key)) keys.down = true;
+      if (["ArrowLeft", "a", "A"].includes(e.key)) keys.left = true;
+      if (["ArrowRight", "d", "D"].includes(e.key)) keys.right = true;
+      if (e.key === " " || e.key === "Enter") {
+        // Evitar activar si estamos escribiendo en un input
+        if (document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+          triggerContextualAction();
+        }
+      }
+      // Cancelar auto-caminar si usa teclado
+      if (keys.up || keys.down || keys.left || keys.right) {
+        playerPos.targetX = null;
+        playerPos.targetY = null;
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (["ArrowUp", "w", "W"].includes(e.key)) keys.up = false;
+      if (["ArrowDown", "s", "S"].includes(e.key)) keys.down = false;
+      if (["ArrowLeft", "a", "A"].includes(e.key)) keys.left = false;
+      if (["ArrowRight", "d", "D"].includes(e.key)) keys.right = false;
+    });
+
+    function bindDpadButton(btnId, dirKey) {
+      const btn = document.getElementById(btnId);
+      const start = (e) => {
+        e.preventDefault();
+        keys[dirKey] = true;
+        btn.classList.add("pressed");
+        playerPos.targetX = null;
+        playerPos.targetY = null;
+      };
+      const end = (e) => {
+        e.preventDefault();
+        keys[dirKey] = false;
+        btn.classList.remove("pressed");
+      };
+      btn.addEventListener("touchstart", start, { passive: false });
+      btn.addEventListener("touchend", end);
+      btn.addEventListener("touchcancel", end);
+      btn.addEventListener("mousedown", start);
+      btn.addEventListener("mouseup", end);
+      btn.addEventListener("mouseleave", end);
+    }
+
+    bindDpadButton("btnUp", "up");
+    bindDpadButton("btnDown", "down");
+    bindDpadButton("btnLeft", "left");
+    bindDpadButton("btnRight", "right");
+
+    // Permitir tocar directamente en el mapa para caminar o tocar un regalo/pareja
+    let cameraX = 0;
+    let cameraY = 0;
+
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const worldX = (e.clientX - rect.left) + cameraX;
+      const worldY = (e.clientY - rect.top) + cameraY;
+
+      // Verificar si tocó directo un regalo cercano
+      for (const g of GIFT_LOCATIONS) {
+        if (Math.hypot(worldX - g.x, worldY - g.y) < 42) {
+          if (Math.hypot(playerPos.x - g.x, playerPos.y - g.y) < 110) {
+            openGift(g.day);
+            return;
+          }
+        }
+      }
+
+      // Verificar si tocó directo a la pareja
+      if (Math.hypot(worldX - partnerPos.x, worldY - partnerPos.y) < 45) {
+        if (Math.hypot(playerPos.x - partnerPos.x, playerPos.y - partnerPos.y) < 120) {
+          openTalkModal();
+          return;
+        }
+      }
+
+      // Si no, caminar suavemente hacia el punto tocado
+      playerPos.targetX = Math.max(80, Math.min(WORLD_WIDTH - 80, worldX));
+      playerPos.targetY = Math.max(120, Math.min(WORLD_HEIGHT - 80, worldY));
+    });
+
+    /* ============================================================
+       6. BUCLE PRINCIPAL DE ACTUALIZACIÓN Y DIBUJO
+       ============================================================ */
+    let nearbyTarget = null; // { type: 'gift' | 'partner', day?: number }
+    let lastTimestamp = 0;
+
+    function update(dt) {
+      let vx = 0;
+      let vy = 0;
+
+      if (keys.up) vy -= 1;
+      if (keys.down) vy += 1;
+      if (keys.left) vx -= 1;
+      if (keys.right) vx += 1;
+
+      if (vx !== 0 || vy !== 0) {
+        const len = Math.hypot(vx, vy);
+        vx /= len;
+        vy /= len;
+        playerPos.x += vx * playerPos.speed * dt;
+        playerPos.y += vy * playerPos.speed * dt;
+        playerPos.walkFrame += dt * 1.6;
+      } else if (playerPos.targetX !== null && playerPos.targetY !== null) {
+        const dx = playerPos.targetX - playerPos.x;
+        const dy = playerPos.targetY - playerPos.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 6) {
+          playerPos.x += (dx / dist) * playerPos.speed * dt;
+          playerPos.y += (dy / dist) * playerPos.speed * dt;
+          playerPos.walkFrame += dt * 1.6;
+        } else {
+          playerPos.targetX = null;
+          playerPos.targetY = null;
+          playerPos.walkFrame = 0;
+        }
+      } else {
+        playerPos.walkFrame = 0;
+      }
+
+      // Mantener dentro de los límites del mundo
+      playerPos.x = Math.max(70, Math.min(WORLD_WIDTH - 70, playerPos.x));
+      playerPos.y = Math.max(110, Math.min(WORLD_HEIGHT - 70, playerPos.y));
+
+      // Cámara centrada suavemente en el jugador
+      const targetCamX = playerPos.x - canvas.width / 2;
+      const targetCamY = playerPos.y - canvas.height / 2;
+      cameraX = Math.max(0, Math.min(WORLD_WIDTH - canvas.width, targetCamX));
+      cameraY = Math.max(0, Math.min(WORLD_HEIGHT - canvas.height, targetCamY));
+
+      // Actualizar copos de nieve
+      snowflakes.forEach(s => {
+        s.y += s.speedY * dt;
+        s.x += Math.sin(s.y * 0.015 + s.phase) * 0.4;
+        if (s.y > WORLD_HEIGHT) {
+          s.y = -10;
+          s.x = Math.random() * WORLD_WIDTH;
+        }
+      });
+
+      // Actualizar partículas de celebración
+      celebrationParticles.forEach(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 180 * dt;
+        p.life -= dt;
+      });
+      celebrationParticles = celebrationParticles.filter(p => p.life > 0);
+
+      // Detectar cercanía a un regalo o a la pareja
+      checkProximity();
+    }
+
+    function checkProximity() {
+      let found = null;
+
+      // Primero revisar distancia con la pareja
+      const distPartner = Math.hypot(playerPos.x - partnerPos.x, playerPos.y - partnerPos.y);
+      if (distPartner < 95) {
+        found = { type: "partner" };
+      }
+
+      // Revisar distancia con los 24 regalos
+      let closestDist = 90;
+      for (const g of GIFT_LOCATIONS) {
+        const d = Math.hypot(playerPos.x - g.x, playerPos.y - g.y);
+        if (d < closestDist) {
+          closestDist = d;
+          found = { type: "gift", day: g.day };
+        }
+      }
+
+      nearbyTarget = found;
+      const promptContainer = document.getElementById("actionPromptContainer");
+      const promptText = document.getElementById("actionPromptText");
+
+      if (found) {
+        promptContainer.classList.remove("hidden");
+        if (found.type === "partner") {
+          promptText.textContent = `Hablar con ${appState.partner.name} ♡`;
+        } else {
+          const isOpened = appState.openedDays.includes(found.day);
+          promptText.textContent = isOpened ? `Ver Día #${found.day} ❤️` : `Abrir Día #${found.day} 🎁`;
+        }
+      } else {
+        promptContainer.classList.add("hidden");
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(-Math.round(cameraX), -Math.round(cameraY));
+
+      // 1. Fondo verde menta nevado
+      ctx.fillStyle = "#d6ebd9";
+      ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+
+      // Puntitos de nieve sutiles en el suelo
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      for (let gx = 40; gx < WORLD_WIDTH; gx += 90) {
+        for (let gy = 40; gy < WORLD_HEIGHT; gy += 90) {
+          ctx.fillRect(gx, gy, 4, 4);
+        }
+      }
+
+      // 2. Adornos circulares en el césped
+      FLOOR_DOTS.forEach(dot => {
+        ctx.fillStyle = dot.c;
+        ctx.strokeStyle = "#8c6d53";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(dot.x, dot.y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // 3. Camino crema serpenteante
+      drawWindingPath();
+
+      // 4. Árboles decorativos
+      TREES.forEach(t => drawPixelTree(t.x, t.y, t.scale));
+
+      // 5. Los 24 Regalos Numerados
+      GIFT_LOCATIONS.forEach(g => {
+        const isOpened = appState.openedDays.includes(g.day);
+        const isNear = nearbyTarget && nearbyTarget.type === "gift" && nearbyTarget.day === g.day;
+        drawGiftBox(g, isOpened, isNear);
+      });
+
+      // 6. Personajes (ordenados por Y para profundidad)
+      const entities = [
+        { y: partnerPos.y, drawFn: () => {
+          drawPixelCharacter(ctx, partnerPos.x, partnerPos.y, 4.5, appState.partner, 0, true);
+          // Burbuja "Hablar ♡" sobre la pareja (igual que en la captura)
+          drawFloatingLabel(partnerPos.x, partnerPos.y - 82, "Hablar ♡", true);
+        }},
+        { y: playerPos.y, drawFn: () => {
+          drawPixelCharacter(ctx, playerPos.x, playerPos.y, 4.5, appState.player, playerPos.walkFrame, false);
+        }}
+      ];
+
+      entities.sort((a, b) => a.y - b.y).forEach(ent => ent.drawFn());
+
+      // 7. Copos de nieve pixel art cayendo
+      snowflakes.forEach(s => drawPixelSnowflake(s.x, s.y, s.size));
+
+      // 8. Partículas de confeti/corazones
+      celebrationParticles.forEach(p => {
+        ctx.font = "18px sans-serif";
+        ctx.fillText(p.emoji, p.x, p.y);
+      });
+
+      ctx.restore();
+    }
+
+    function drawFloatingLabel(x, y, text, isPink) {
+      ctx.save();
+      ctx.font = "bold 12px 'Space Mono', monospace";
+      const textW = ctx.measureText(text).width;
+      const boxW = textW + 22;
+      const boxH = 26;
+
+      ctx.fillStyle = isPink ? "#f8dce4" : "#fdf7ee";
+      ctx.strokeStyle = "#5c3a21";
+      ctx.lineWidth = 2.5;
+      roundRect(ctx, x - boxW / 2, y - boxH / 2, boxW, boxH, 10, true, true);
+
+      ctx.fillStyle = "#5c3a21";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y + 1);
+      ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    /* ============================================================
+       7. INTERACCIONES: REGALOS, DIÁLOGOS Y MODALES
+       ============================================================ */
+    function triggerContextualAction() {
+      if (!nearbyTarget) return;
+      if (nearbyTarget.type === "partner") {
+        openTalkModal();
+      } else if (nearbyTarget.type === "gift") {
+        openGift(nearbyTarget.day);
+      }
+    }
+
+    function openGift(dayNumber) {
+      const gift = appState.gifts.find(g => g.day === dayNumber);
+      if (!gift) return;
+
+      // Marcar como abierto y lanzar corazones
+      if (!appState.openedDays.includes(dayNumber)) {
+        appState.openedDays.push(dayNumber);
+        saveAppState();
+        spawnHearts(playerPos.x, playerPos.y - 30);
+        playChimeSound();
+      }
+
+      document.getElementById("giftModalIcon").textContent = gift.icon || "🎁";
+      document.getElementById("giftModalDayBadge").textContent = `Día ${gift.day} de 24`;
+      document.getElementById("giftModalTitle").textContent = gift.title;
+      document.getElementById("giftModalMessage").textContent = gift.message;
+
+      const couponBox = document.getElementById("giftModalCouponBox");
+      if (gift.coupon && gift.coupon.trim() !== "") {
+        couponBox.classList.remove("hidden");
+        document.getElementById("giftModalCouponText").textContent = gift.coupon;
+      } else {
+        couponBox.classList.add("hidden");
+      }
+
+      openModal("giftModal");
+    }
+
+    function spawnHearts(x, y) {
+      const emojis = ["❤️", "💖", "✨", "🎄", "🎁"];
+      for (let i = 0; i < 16; i++) {
+        celebrationParticles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 240,
+          vy: -120 - Math.random() * 140,
+          life: 1.4,
+          emoji: emojis[i % emojis.length]
+        });
+      }
+    }
+
+    function openTalkModal() {
+      const avatarCanvas = document.getElementById("talkAvatarCanvas");
+      const aCtx = avatarCanvas.getContext("2d");
+      aCtx.clearRect(0, 0, 80, 80);
+      drawPixelCharacter(aCtx, 40, 56, 3.6, appState.partner, 0, true);
+
+      document.getElementById("talkPartnerName").textContent = appState.partner.name;
+      document.getElementById("talkMessageText").textContent = appState.partnerDialogues[currentDialogueIndex];
+      openModal("talkModal");
+    }
+
+    function nextPartnerDialogue() {
+      currentDialogueIndex = (currentDialogueIndex + 1) % appState.partnerDialogues.length;
+      document.getElementById("talkMessageText").textContent = appState.partnerDialogues[currentDialogueIndex];
+    }
+
+    function openGridModal() {
+      const container = document.getElementById("daysGridContainer");
+      container.innerHTML = "";
+
+      appState.gifts.forEach(g => {
+        const isOpened = appState.openedDays.includes(g.day);
+        const btn = document.createElement("button");
+        btn.className = `${isOpened ? "pixel-pill-pink" : "pixel-pill"} p-2 flex flex-col items-center justify-center gap-1`;
+        btn.innerHTML = `
+          <span class="text-lg">${isOpened ? "❤️" : "🎁"}</span>
+          <span class="text-xs font-bold">Día ${g.day}</span>
+        `;
+        btn.onclick = () => {
+          closeModal("gridModal");
+          const loc = GIFT_LOCATIONS.find(l => l.day === g.day);
+          if (loc) {
+            playerPos.x = loc.x;
+            playerPos.y = loc.y + 52;
+            playerPos.targetX = null;
+            playerPos.targetY = null;
+          }
+          openGift(g.day);
+        };
+        container.appendChild(btn);
+      });
+
+      openModal("gridModal");
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toastMsg");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 2500);
+    }
+
+    /* ============================================================
+       8. PERSONALIZADOR DE PERSONAJES (PIEL, OJOS, CABELLO, ROPA)
+       ============================================================ */
+    function openCustomizerModal() {
+      switchCustomizerTab("player");
+      openModal("customizerModal");
+    }
+
+    function switchCustomizerTab(target) {
+      activeCustomizerTarget = target;
+      const pBtn = document.getElementById("tabPlayerBtn");
+      const gBtn = document.getElementById("tabPartnerBtn");
+
+      if (target === "player") {
+        pBtn.className = "pixel-pill-pink flex-1 py-2 text-xs sm:text-sm font-bold";
+        gBtn.className = "pixel-pill flex-1 py-2 text-xs sm:text-sm font-bold";
+      } else {
+        gBtn.className = "pixel-pill-pink flex-1 py-2 text-xs sm:text-sm font-bold";
+        pBtn.className = "pixel-pill flex-1 py-2 text-xs sm:text-sm font-bold";
+      }
+
+      renderCustomizerControls();
+    }
+
+    function renderCustomizerControls() {
+      const charData = appState[activeCustomizerTarget];
+      document.getElementById("charNameInput").value = charData.name;
+
+      // Render vista previa
+      const pCanvas = document.getElementById("previewCharCanvas");
+      const pCtx = pCanvas.getContext("2d");
+      pCtx.clearRect(0, 0, 96, 96);
+      drawPixelCharacter(pCtx, 48, 66, 4.4, charData, 0, activeCustomizerTarget === "partner");
+
+      // Render botones de paletas
+      buildSwatchGroup("skinOptions", SKIN_PALETTE, charData.skin, (val) => {
+        appState[activeCustomizerTarget].skin = val;
+        saveAppState();
+        renderCustomizerControls();
+      });
+
+      buildSwatchGroup("hairOptions", HAIR_PALETTE, charData.hair, (val) => {
+        appState[activeCustomizerTarget].hair = val;
+        saveAppState();
+        renderCustomizerControls();
+      });
+
+      buildSwatchGroup("eyeOptions", EYE_PALETTE, charData.eyes, (val) => {
+        appState[activeCustomizerTarget].eyes = val;
+        saveAppState();
+        renderCustomizerControls();
+      });
+
+      buildSwatchGroup("outfitOptions", OUTFIT_PALETTE, charData.outfit, (val) => {
+        appState[activeCustomizerTarget].outfit = val;
+        saveAppState();
+        renderCustomizerControls();
+      });
+    }
+
+    function buildSwatchGroup(containerId, palette, currentVal, onSelect) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+      palette.forEach(item => {
+        const isSelected = item.color.toLowerCase() === currentVal.toLowerCase();
+        const btn = document.createElement("button");
+        btn.className = `p-1.5 rounded-xl border-2 ${isSelected ? "border-[#5c3a21] bg-[#f8dce4] scale-105" : "border-[#5c3a21]/40 bg-white"} flex flex-col items-center gap-1 transition-all`;
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-full border-2 border-[#5c3a21]" style="background-color: ${item.color}"></span>
+          <span class="text-[10px] font-bold leading-tight">${item.label}</span>
+        `;
+        btn.onclick = () => onSelect(item.color);
+        container.appendChild(btn);
+      });
+    }
+
+    function updateCharName(newName) {
+      const clean = newName.trim();
+      if (clean) {
+        appState[activeCustomizerTarget].name = clean;
+        saveAppState();
+      }
+    }
+
+    /* ============================================================
+       9. EDITOR DE MENSAJES Y DESCARGA LISTA PARA GITHUB PAGES
+       ============================================================ */
+    function openEditorModal() {
+      document.getElementById("editMainTitleInput").value = appState.mainTitle;
+      const select = document.getElementById("editDaySelect");
+      select.innerHTML = "";
+      appState.gifts.forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g.day;
+        opt.textContent = `Día ${g.day} - ${g.title.substring(0, 26)}...`;
+        select.appendChild(opt);
+      });
+      loadDayIntoEditor(1);
+      switchEditorSubTab("gifts");
+      openModal("editorModal");
+    }
+
+    function switchEditorSubTab(tab) {
+      const gPanel = document.getElementById("editorGiftsPanel");
+      const ghPanel = document.getElementById("editorGithubPanel");
+      const gBtn = document.getElementById("subTabGiftsBtn");
+      const ghBtn = document.getElementById("subTabGithubBtn");
+
+      if (tab === "gifts") {
+        gPanel.classList.remove("hidden");
+        ghPanel.classList.add("hidden");
+        gBtn.className = "pixel-pill-pink flex-1 py-1.5 text-xs font-bold";
+        ghBtn.className = "pixel-pill flex-1 py-1.5 text-xs font-bold";
+      } else {
+        ghPanel.classList.remove("hidden");
+        gPanel.classList.add("hidden");
+        ghBtn.className = "pixel-pill-pink flex-1 py-1.5 text-xs font-bold";
+        gBtn.className = "pixel-pill flex-1 py-1.5 text-xs font-bold";
+      }
+    }
+
+    function updateMainTitle(val) {
+      if (val.trim()) {
+        appState.mainTitle = val.trim();
+        saveAppState();
+      }
+    }
+
+    function loadDayIntoEditor(dayStr) {
+      const dayNum = parseInt(dayStr, 10);
+      const gift = appState.gifts.find(g => g.day === dayNum);
+      if (!gift) return;
+      document.getElementById("editGiftTitle").value = gift.title;
+      document.getElementById("editGiftMessage").value = gift.message;
+      document.getElementById("editGiftCoupon").value = gift.coupon || "";
+    }
+
+    function saveCurrentDayEdit() {
+      const dayNum = parseInt(document.getElementById("editDaySelect").value, 10);
+      const gift = appState.gifts.find(g => g.day === dayNum);
+      if (!gift) return;
+
+      gift.title = document.getElementById("editGiftTitle").value.trim() || `Día ${dayNum}`;
+      gift.message = document.getElementById("editGiftMessage").value.trim() || "¡Feliz Navidad!";
+      gift.coupon = document.getElementById("editGiftCoupon").value.trim();
+
+      saveAppState();
+      const fb = document.getElementById("editorFeedback");
+      fb.classList.remove("hidden");
+      setTimeout(() => fb.classList.add("hidden"), 2200);
+    }
+
+    function resetOpenedProgress() {
+      appState.openedDays = [];
+      saveAppState();
+      showToast("Todos los regalos volvieron a cerrarse 🎁");
+    }
+
+    // Genera y descarga un archivo index.html autocontenido con todas las ediciones incrustadas
+    function downloadStandaloneHTML() {
+      // Construir copia limpia de DEFAULT_CONFIG con los cambios actuales del usuario
+      const exportedConfig = {
+        mainTitle: appState.mainTitle,
+        player: appState.player,
+        partner: appState.partner,
+        partnerDialogues: appState.partnerDialogues,
+        gifts: appState.gifts
+      };
+
+      // Obtener el HTML completo de la página actual
+      let fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+      // Reemplazar el bloque DEFAULT_CONFIG original con los datos personalizados
+      const configRegex = /const DEFAULT_CONFIG = \{[\s\S]*?\n    \};/;
+      const replacement = `const DEFAULT_CONFIG = ${JSON.stringify(exportedConfig, null, 2)};`;
+      fullHtml = fullHtml.replace(configRegex, replacement);
+
+      // Limpiar cualquier modal abierto en el HTML exportado
+      fullHtml = fullHtml.replace(/id="editorModal" class="fixed inset-0 z-50 bg-black\/45 backdrop-blur-xs flex/g, 'id="editorModal" class="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs hidden');
+
+      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast("¡Descargado index.html listo para GitHub! 🚀");
+    }
+
+    /* ============================================================
+       10. MÚSICA NAVIDEÑA CHIPTUNE / CAJITA MUSICAL (WEB AUDIO API)
+       ============================================================ */
+    let audioCtx = null;
+    let isMusicPlaying = false;
+    let musicTimer = null;
+    let noteIndex = 0;
+
+    // Melodía suave estilo cajita musical ("We Wish You a Merry Christmas" + "Jingle Bells")
+    const MELODY = [
+      { f: 392.00, d: 0.35 }, // G4
+      { f: 523.25, d: 0.35 }, // C5
+      { f: 523.25, d: 0.18 }, // C5
+      { f: 587.33, d: 0.18 }, // D5
+      { f: 523.25, d: 0.18 }, // C5
+      { f: 493.88, d: 0.18 }, // B4
+      { f: 440.00, d: 0.35 }, // A4
+      { f: 440.00, d: 0.35 }, // A4
+      { f: 440.00, d: 0.35 }, // A4
+      { f: 587.33, d: 0.35 }, // D5
+      { f: 587.33, d: 0.18 }, // D5
+      { f: 659.25, d: 0.18 }, // E5
+      { f: 587.33, d: 0.18 }, // D5
+      { f: 523.25, d: 0.18 }, // C5
+      { f: 493.88, d: 0.35 }, // B4
+      { f: 392.00, d: 0.35 }, // G4
+      { f: 392.00, d: 0.35 }, // G4
+      { f: 659.25, d: 0.35 }, // E5
+      { f: 659.25, d: 0.18 }, // E5
+      { f: 698.46, d: 0.18 }, // F5
+      { f: 659.25, d: 0.18 }, // E5
+      { f: 587.33, d: 0.18 }, // D5
+      { f: 523.25, d: 0.35 }, // C5
+      { f: 440.00, d: 0.35 }, // A4
+      { f: 392.00, d: 0.18 }, // G4
+      { f: 392.00, d: 0.18 }, // G4
+      { f: 440.00, d: 0.35 }, // A4
+      { f: 587.33, d: 0.35 }, // D5
+      { f: 493.88, d: 0.35 }, // B4
+      { f: 523.25, d: 0.70 }  // C5
+    ];
+
+    function toggleMusic() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      isMusicPlaying = !isMusicPlaying;
+      document.getElementById("musicStatusText").textContent = isMusicPlaying ? "Música: ON" : "Música: OFF";
+
+      if (isMusicPlaying) {
+        noteIndex = 0;
+        playNextNote();
+      } else {
+        clearTimeout(musicTimer);
+      }
+    }
+
+    function playNextNote() {
+      if (!isMusicPlaying) return;
+      const note = MELODY[noteIndex % MELODY.length];
+      playTone(note.f, note.d);
+      noteIndex++;
+      musicTimer = setTimeout(playNextNote, note.d * 1000 + 40);
+    }
+
+    function playTone(freq, duration) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle"; // Sonido cálido tipo cajita musical retro
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration + 0.02);
+    }
+
+    function playChimeSound() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      playTone(523.25, 0.15);
+      setTimeout(() => playTone(659.25, 0.15), 110);
+      setTimeout(() => playTone(783.99, 0.3), 220);
+    }
+
+    /* ============================================================
+       11. INICIO DE LA APLICACIÓN
+       ============================================================ */
+    window.onload = function () {
+      updateHUD();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
